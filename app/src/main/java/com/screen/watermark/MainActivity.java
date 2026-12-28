@@ -2,6 +2,7 @@ package com.screen.watermark;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -33,6 +34,7 @@ public class MainActivity extends Activity {
     private static final int MAX_ITEMS = 4;
     private static final int REQUEST_OVERLAY = 21;
     private static final int REQUEST_NOTIFICATION = 22;
+    private static final int REQUEST_SCREEN = 23;
 
     private LinearLayout textCard;
     private final List<EditText> inputs = new ArrayList<>();
@@ -41,6 +43,7 @@ public class MainActivity extends Activity {
     private TextView statusValue;
     private TextView sizeValue;
     private TextView permissionRow;
+    private TextView recordState;
     private WatermarkPreview preview;
     private IosSwitch switchView;
     private IosSlider sizeSlider;
@@ -154,6 +157,29 @@ public class MainActivity extends Activity {
         statusValue = IosUi.text(this, "未开启", 17f, IosUi.secondaryColor(this), false);
         statusRow.addView(statusValue);
         switchCard.addView(statusRow, matchWrap());
+
+        // ---- 更多 ----
+        addHeader(root, "更多", 28);
+        LinearLayout moreCard = IosUi.card(this);
+        root.addView(moreCard, cardLp());
+
+        LinearLayout imgRow = IosUi.row(this);
+        imgRow.addView(IosUi.text(this, "图片加水印", 17f, IosUi.labelColor(this), false),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView imgChevron = IosUi.text(this, "›", 20f, IosUi.secondaryColor(this), false);
+        imgRow.addView(imgChevron);
+        imgRow.setOnClickListener(v -> startActivity(new Intent(this, ImageWatermarkActivity.class)));
+        moreCard.addView(imgRow, matchWrap());
+
+        moreCard.addView(IosUi.separator(this), matchWrap());
+
+        LinearLayout recRow = IosUi.row(this);
+        recRow.addView(IosUi.text(this, "录屏加水印", 17f, IosUi.labelColor(this), false),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        recordState = IosUi.text(this, "", 17f, IosUi.secondaryColor(this), false);
+        recRow.addView(recordState);
+        recRow.setOnClickListener(v -> toggleRecord());
+        moreCard.addView(recRow, matchWrap());
 
         // ---- 权限（缺权限时才显示） ----
         permissionHeader = addHeader(root, "权限", 28);
@@ -373,6 +399,22 @@ public class MainActivity extends Activity {
         statusValue.setTextColor(IosUi.secondaryColor(this));
     }
 
+    private void toggleRecord() {
+        if (ScreenRecordService.isRecording()) {
+            startService(new Intent(this, ScreenRecordService.class)
+                    .setAction(ScreenRecordService.ACTION_STOP));
+            recordState.setText("");
+            return;
+        }
+        if (!Settings.canDrawOverlays(this)) {
+            Toast.makeText(this, "要先允许悬浮窗 水印才进得了画面", Toast.LENGTH_SHORT).show();
+            openOverlaySettings();
+            return;
+        }
+        MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+        startActivityForResult(mpm.createScreenCaptureIntent(), REQUEST_SCREEN);
+    }
+
     private void openOverlaySettings() {
         try {
             startActivityForResult(new Intent(
@@ -386,6 +428,19 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_SCREEN) {
+            if (resultCode == RESULT_OK && data != null) {
+                startForegroundService(new Intent(this, ScreenRecordService.class)
+                        .setAction(ScreenRecordService.ACTION_START)
+                        .putExtra(ScreenRecordService.EXTRA_CODE, resultCode)
+                        .putExtra(ScreenRecordService.EXTRA_DATA, data));
+                recordState.setText("录制中");
+                recordState.setTextColor(IosUi.dangerColor(this));
+            } else {
+                recordState.setText("");
+            }
+            return;
+        }
         if (requestCode == REQUEST_OVERLAY) {
             refreshPermissionRow();
             if (Settings.canDrawOverlays(this)) {

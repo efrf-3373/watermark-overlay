@@ -5,7 +5,7 @@ Android 全屏平铺水印工具。在屏幕上叠加一层斜向平铺文字 �
 界面用 Java 代码构建 iOS 分组卡片布局 不使用 XML 布局 也不需要 Gradle。
 
 - 包名 `com.screen.watermark`
-- 版本 1.2.1（versionCode 4）
+- 版本 1.3.0（versionCode 5）
 - minSdk 26 / targetSdk 34 / compileSdk 34
 - 纯 Java 无第三方依赖
 
@@ -18,6 +18,8 @@ Android 全屏平铺水印工具。在屏幕上叠加一层斜向平铺文字 �
 - 输入即生效 无保存按钮 改文字或改字号立即刷新
 - 前台服务常驻 通知栏卡片可关闭水印
 - 设置页预览与全屏水印共用同一段绘制代码
+- 图片加水印：选一张图 叠上当前水印后存进相册或直接分享
+- 录屏加水印：开始录屏时水印自动铺在屏幕上 录出来的视频自带水印
 
 ## 水印参数
 
@@ -40,6 +42,8 @@ Android 全屏平铺水印工具。在屏幕上叠加一层斜向平铺文字 �
 | `FOREGROUND_SERVICE` | 前台服务维持水印 |
 | `FOREGROUND_SERVICE_SPECIAL_USE` | 前台服务类型声明 |
 | `POST_NOTIFICATIONS` | 通知栏开关卡片 |
+| `FOREGROUND_SERVICE_MEDIA_PROJECTION` | 录屏前台服务 |
+| `WRITE_EXTERNAL_STORAGE` | Android 9 及以下存图片与视频（`maxSdkVersion=28`） |
 
 没有 INTERNET 权限 也没有存储 通讯录 定位 无障碍 设备管理器权限。
 
@@ -53,6 +57,8 @@ app/src/main/
 │   ├── WatermarkService.java 前台服务与全屏悬浮窗
 │   ├── WatermarkCanvas.java  水印绘制 预览与全屏共用
 │   ├── WatermarkPreview.java 设置页预览块
+│   ├── ImageWatermarkActivity.java 图片加水印 选图 存相册 分享
+│   ├── ScreenRecordService.java    录屏 水印随画面一起录进去
 │   ├── IosSwitch.java        iOS 风格开关 自绘 51×31dp
 │   ├── IosSlider.java        iOS 风格滑块 4dp 轨道 28dp 滑块 44dp 触摸区
 │   └── IosUi.java            颜色 圆角 字号 卡片等设计参数

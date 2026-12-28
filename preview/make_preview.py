@@ -51,6 +51,13 @@ body {{ width: 393px; height: 852px; overflow: hidden; background: {bg};
   <div class="hbox"><div class="h">预览</div></div>
   <div class="card"><div class="prev">{svg}</div></div>
 
+  <div class="hbox"><div class="h">更多</div></div>
+  <div class="card">
+    <div class="row"><span class="lbl grow">图片加水印</span><span class="val">›</span></div>
+    <div class="sep"></div>
+    <div class="row"><span class="lbl grow">录屏加水印</span></div>
+  </div>
+
   <div class="hbox"><div class="h">显示</div></div>
   <div class="card">
     <div class="row"><span class="lbl grow">显示水印</span><div class="sw"><div class="knob"></div></div></div>
