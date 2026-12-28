@@ -24,10 +24,6 @@ import android.widget.Toast;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 主界面：iOS 分组卡片样式。
- * 水印文字可多条（最多 4 条，同时铺在屏幕上）、字号可调，改完立刻生效。
- */
 public class MainActivity extends Activity {
 
     private static final int MAX_CHARS = 30;
@@ -107,12 +103,10 @@ public class MainActivity extends Activity {
 
         root.addView(IosUi.text(this, "屏幕水印", 28f, IosUi.labelColor(this), true), wrap());
 
-        // ---- 水印文字（多条） ----
         addHeader(root, "水印文字", 28);
         textCard = IosUi.card(this);
         root.addView(textCard, cardLp());
 
-        // ---- 字号 ----
         addHeader(root, "字号", 28);
         sizeCard = IosUi.card(this);
         root.addView(sizeCard, cardLp());
@@ -139,7 +133,6 @@ public class MainActivity extends Activity {
         perItemBox.setOrientation(LinearLayout.VERTICAL);
         sizeCard.addView(perItemBox, matchWrap());
 
-        // ---- 预览 ----
         addHeader(root, "预览", 28);
         LinearLayout previewCard = IosUi.card(this);
         root.addView(previewCard, cardLp());
@@ -152,7 +145,6 @@ public class MainActivity extends Activity {
         previewLp.setMargins(IosUi.dp(this, 12), IosUi.dp(this, 12), IosUi.dp(this, 12), IosUi.dp(this, 12));
         previewCard.addView(preview, previewLp);
 
-        // ---- 显示 ----
         addHeader(root, "显示", 28);
         LinearLayout switchCard = IosUi.card(this);
         root.addView(switchCard, cardLp());
@@ -174,7 +166,6 @@ public class MainActivity extends Activity {
         statusRow.addView(statusValue);
         switchCard.addView(statusRow, matchWrap());
 
-        // ---- 更多 ----
         addHeader(root, "更多", 28);
         LinearLayout moreCard = IosUi.card(this);
         root.addView(moreCard, cardLp());
@@ -197,7 +188,6 @@ public class MainActivity extends Activity {
         recRow.setOnClickListener(v -> toggleRecord());
         moreCard.addView(recRow, matchWrap());
 
-        // ---- 权限（缺权限时才显示） ----
         permissionHeader = addHeader(root, "权限", 28);
         permissionCard = IosUi.card(this);
         permissionCard.setVisibility(View.GONE);
@@ -216,7 +206,6 @@ public class MainActivity extends Activity {
         return scroll;
     }
 
-    /** 按当前文字列表重建输入行 + 分割线 + 「添加一条」 */
     private void rebuildRows(List<String> values, int focusIndex) {
         draft.clear();
         draft.addAll(values);
@@ -262,7 +251,6 @@ public class MainActivity extends Activity {
             textCard.addView(IosUi.separator(this), matchWrap());
         }
 
-        // 添加一条
         LinearLayout addRow = IosUi.row(this);
         addRow.setMinimumHeight(IosUi.dp(this, 44));
         TextView add = IosUi.text(this, draft.size() >= MAX_ITEMS ? "最多 4 条" : "添加一条", 17f,
@@ -343,7 +331,6 @@ public class MainActivity extends Activity {
             sizeValue.setText(value + "");
             preview.setSize(value);
             WatermarkService.setSize(MainActivity.this, value);
-            // 整体字号一改 所有条都跟着变
             for (int i = 0; i < itemSizes.length; i++) itemSizes[i] = value;
             WatermarkService.setSizes(MainActivity.this, itemSizes);
             for (int i = 0; i < itemSliders.size(); i++) {
@@ -374,7 +361,6 @@ public class MainActivity extends Activity {
         WatermarkService.setSizes(this, itemSizes);
     }
 
-    /** 每条文字一个字号滑块 只有多条时才显示 */
     private void rebuildSizeRows() {
         if (perItemBox == null) return;
         perItemBox.removeAllViews();

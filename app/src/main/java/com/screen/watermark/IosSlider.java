@@ -7,7 +7,6 @@ import android.graphics.RectF;
 import android.view.MotionEvent;
 import android.view.View;
 
-/** iOS 风格滑块：4dp 轨道 + 28dp 圆形滑块，整数值 */
 class IosSlider extends View {
 
     interface OnValueChange {
@@ -60,18 +59,15 @@ class IosSlider extends View {
         float left = knob / 2f;
         float right = getWidth() - knob / 2f;
 
-        // 未填充轨道
         paint.setColor(IosUi.switchOffColor(c));
         rect.set(left, cy - trackH / 2f, right, cy + trackH / 2f);
         canvas.drawRoundRect(rect, trackH / 2f, trackH / 2f, paint);
 
-        // 已填充轨道
         float x = left + (right - left) * progress();
         paint.setColor(IosUi.accentColor(c));
         rect.set(left, cy - trackH / 2f, Math.max(x, left + trackH), cy + trackH / 2f);
         canvas.drawRoundRect(rect, trackH / 2f, trackH / 2f, paint);
 
-        // 滑块：白片 + 投影 + 细描边，放在轨道之上，白卡片上也清楚
         setLayerType(LAYER_TYPE_SOFTWARE, null);
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(0xFFFFFFFF);

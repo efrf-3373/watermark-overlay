@@ -17,10 +17,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
 
-/**
- * 只做一件事：把水印铺满全屏。
- * 水印窗口不接收触摸、不抢焦点、不挡输入法，所以开着也不影响正常使用。
- */
 public class WatermarkService extends Service {
 
     static final String ACTION_START = "com.screen.watermark.action.START";
@@ -55,7 +51,6 @@ public class WatermarkService extends Service {
         return c.getSharedPreferences(PREFS, 0).getBoolean(PREF_ON, false);
     }
 
-    /** 多条水印文字按行存，读的时候再拆开 */
     static void setTexts(Context c, java.util.List<String> list) {
         StringBuilder sb = new StringBuilder();
         for (String s : list) {
@@ -86,7 +81,6 @@ public class WatermarkService extends Service {
         return c.getSharedPreferences(PREFS, 0).getFloat(PREF_SIZE, WatermarkCanvas.DEFAULT_SIZE);
     }
 
-    /** 每条文字的字号，按条数补齐；没单独设过的用整体字号 */
     static void setSizes(Context c, float[] list) {
         StringBuilder sb = new StringBuilder();
         if (list != null) {
@@ -247,7 +241,6 @@ public class WatermarkService extends Service {
         startForeground(NOTIFICATION_ID, builder.build());
     }
 
-    /** 铺满全屏的水印层 */
     private class OverlayView extends View {
         OverlayView(Context c) { super(c); }
 

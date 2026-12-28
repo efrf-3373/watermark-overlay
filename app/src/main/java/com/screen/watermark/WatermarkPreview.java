@@ -5,7 +5,6 @@ import android.graphics.Canvas;
 import android.graphics.drawable.GradientDrawable;
 import android.view.View;
 
-/** 设置页里的水印预览块：画法和全屏水印完全一致 */
 class WatermarkPreview extends View {
 
     private String[] texts = new String[]{""};
@@ -29,7 +28,6 @@ class WatermarkPreview extends View {
     }
 
     void setSizes(float[] value) {
-        // 复制一份 否则外面改同一个数组时这里比不出差别 预览就不会重画
         float[] next = value == null ? new float[0] : value.clone();
         if (java.util.Arrays.equals(next, sizes)) return;
         sizes = next;

@@ -7,7 +7,6 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.view.View;
 
-/** iOS 风格的开关（51×31pt，圆头滑块 27pt），不依赖任何三方库 */
 class IosSwitch extends View {
 
     interface OnChange {
@@ -73,13 +72,11 @@ class IosSwitch extends View {
         Context c = getContext();
         track.set(0, 0, w, h);
 
-        // 轨道：开=系统蓝，关=浅灰
         int off = IosUi.switchOffColor(c);
         int on = IosUi.accentColor(c);
         paint.setColor(blend(off, on, progress));
         canvas.drawRoundRect(track, h / 2f, h / 2f, paint);
 
-        // 滑块
         float travel = w - knob - pad * 2;
         float left = pad + travel * progress;
         paint.setColor(0xFFFFFFFF);

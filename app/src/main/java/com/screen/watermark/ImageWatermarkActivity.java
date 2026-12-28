@@ -26,7 +26,6 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 
-/** 给手机里的图片叠一层斜向平铺水印 存相册或分享 */
 public class ImageWatermarkActivity extends Activity {
 
     private static final int REQUEST_PICK = 31;

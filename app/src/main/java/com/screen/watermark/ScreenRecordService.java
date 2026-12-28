@@ -29,10 +29,6 @@ import android.widget.Toast;
 
 import java.io.File;
 
-/**
- * 录屏并让水印一起进画面。
- * 做法是边录屏边把全屏水印层显示出来，录到的画面就是带水印的。
- */
 public class ScreenRecordService extends Service {
 
     static final String ACTION_START = "com.screen.watermark.action.RECORD_START";
@@ -167,7 +163,6 @@ public class ScreenRecordService extends Service {
             recorder.start();
             recording = true;
 
-            // 水印层一起显示 这样录下来的画面自带水印
             WatermarkService.setOn(this, true);
             startService(new Intent(this, WatermarkService.class)
                     .setAction(WatermarkService.ACTION_START));
