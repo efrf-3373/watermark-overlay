@@ -1,0 +1,431 @@
+package com.screen.watermark;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.text.Editable;
+import android.text.InputFilter;
+import android.text.TextWatcher;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 主界面：iOS 分组卡片样式。
+ * 水印文字可多条（最多 4 条，同时铺在屏幕上）、字号可调，改完立刻生效。
+ */
+public class MainActivity extends Activity {
+
+    private static final int MAX_CHARS = 30;
+    private static final int MAX_ITEMS = 4;
+    private static final int REQUEST_OVERLAY = 21;
+    private static final int REQUEST_NOTIFICATION = 22;
+
+    private LinearLayout textCard;
+    private final List<EditText> inputs = new ArrayList<>();
+    private final List<String> draft = new ArrayList<>();
+
+    private TextView statusValue;
+    private TextView sizeValue;
+    private TextView permissionRow;
+    private WatermarkPreview preview;
+    private IosSwitch switchView;
+    private IosSlider sizeSlider;
+    private LinearLayout permissionHeader;
+    private LinearLayout permissionCard;
+    private String pendingText;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        applyBarStyle();
+        setContentView(buildContent());
+        bindState();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshPermissionRow();
+        syncSwitch();
+    }
+
+    private void applyBarStyle() {
+        Window w = getWindow();
+        w.setStatusBarColor(IosUi.bgColor(this));
+        w.setNavigationBarColor(IosUi.bgColor(this));
+        if (Build.VERSION.SDK_INT >= 26) {
+            View decor = w.getDecorView();
+            int flags = decor.getSystemUiVisibility();
+            if (IosUi.dark(this)) {
+                flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            } else {
+                flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            }
+            decor.setSystemUiVisibility(flags);
+        }
+    }
+
+    private View buildContent() {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(IosUi.bgColor(this));
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(IosUi.dp(this, 20), IosUi.dp(this, 8), IosUi.dp(this, 20), IosUi.dp(this, 40));
+        scroll.addView(root, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        root.addView(IosUi.text(this, "屏幕水印", 34f, IosUi.labelColor(this), true), wrap());
+
+        // ---- 水印文字（多条） ----
+        addHeader(root, "水印文字", 28);
+        textCard = IosUi.card(this);
+        root.addView(textCard, cardLp());
+
+        // ---- 字号 ----
+        addHeader(root, "字号", 28);
+        LinearLayout sizeCard = IosUi.card(this);
+        root.addView(sizeCard, cardLp());
+
+        LinearLayout sizeRow = IosUi.row(this);
+        sizeRow.addView(IosUi.text(this, "水印字号", 17f, IosUi.labelColor(this), false),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        sizeValue = IosUi.text(this, "", 17f, IosUi.secondaryColor(this), false);
+        sizeRow.addView(sizeValue);
+        sizeCard.addView(sizeRow, matchWrap());
+
+        sizeCard.addView(IosUi.separator(this), matchWrap());
+
+        LinearLayout sliderRow = IosUi.row(this);
+        sliderRow.setPadding(IosUi.dp(this, 16), 0, IosUi.dp(this, 16), 0);
+        sizeSlider = new IosSlider(this,
+                (int) WatermarkCanvas.MIN_SIZE, (int) WatermarkCanvas.MAX_SIZE,
+                (int) WatermarkCanvas.DEFAULT_SIZE);
+        sliderRow.addView(sizeSlider, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        sizeCard.addView(sliderRow, matchWrap());
+
+        // ---- 预览 ----
+        addHeader(root, "预览", 28);
+        LinearLayout previewCard = IosUi.card(this);
+        root.addView(previewCard, cardLp());
+
+        preview = new WatermarkPreview(this);
+        LinearLayout.LayoutParams previewLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, IosUi.dp(this, 190));
+        previewLp.setMargins(IosUi.dp(this, 12), IosUi.dp(this, 12), IosUi.dp(this, 12), IosUi.dp(this, 12));
+        previewCard.addView(preview, previewLp);
+
+        // ---- 显示 ----
+        addHeader(root, "显示", 28);
+        LinearLayout switchCard = IosUi.card(this);
+        root.addView(switchCard, cardLp());
+
+        LinearLayout switchRow = IosUi.row(this);
+        switchRow.addView(IosUi.text(this, "显示水印", 17f, IosUi.labelColor(this), false),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        switchView = new IosSwitch(this, false);
+        switchRow.addView(switchView, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        switchCard.addView(switchRow, matchWrap());
+
+        switchCard.addView(IosUi.separator(this), matchWrap());
+
+        LinearLayout statusRow = IosUi.row(this);
+        statusRow.addView(IosUi.text(this, "状态", 17f, IosUi.labelColor(this), false),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        statusValue = IosUi.text(this, "未开启", 17f, IosUi.secondaryColor(this), false);
+        statusRow.addView(statusValue);
+        switchCard.addView(statusRow, matchWrap());
+
+        // ---- 权限（缺权限时才显示） ----
+        permissionHeader = addHeader(root, "权限", 28);
+        permissionCard = IosUi.card(this);
+        permissionCard.setVisibility(View.GONE);
+        root.addView(permissionCard, cardLp());
+
+        LinearLayout permRow = IosUi.row(this);
+        permissionRow = IosUi.text(this, "开启「显示在其他应用上层」", 17f, IosUi.accentColor(this), false);
+        permRow.addView(permissionRow, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView chevron = IosUi.text(this, "›", 20f, IosUi.secondaryColor(this), false);
+        chevron.setGravity(Gravity.CENTER_VERTICAL);
+        permRow.addView(chevron);
+        permissionCard.addView(permRow, matchWrap());
+        permRow.setOnClickListener(v -> openOverlaySettings());
+
+        return scroll;
+    }
+
+    /** 按当前文字列表重建输入行 + 分割线 + 「添加一条」 */
+    private void rebuildRows(List<String> values, int focusIndex) {
+        draft.clear();
+        draft.addAll(values);
+        inputs.clear();
+        textCard.removeAllViews();
+
+        boolean multi = draft.size() > 1;
+        for (int i = 0; i < draft.size(); i++) {
+            final int index = i;
+            LinearLayout row = IosUi.row(this);
+            EditText e = buildInput();
+            e.setText(draft.get(i));
+            e.setSelection(e.getText().length());
+            e.addTextChangedListener(new TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+
+                @Override
+                public void afterTextChanged(Editable s) {
+                    if (index < draft.size()) draft.set(index, s.toString());
+                    applyTexts();
+                }
+            });
+            row.addView(e, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            if (multi) {
+                TextView del = IosUi.text(this, "×", 20f, IosUi.secondaryColor(this), false);
+                del.setPadding(IosUi.dp(this, 10), IosUi.dp(this, 4), 0, IosUi.dp(this, 4));
+                del.setOnClickListener(v -> {
+                    int at = inputs.indexOf(e);
+                    if (at < 0) return;
+                    List<String> next = new ArrayList<>(draft);
+                    if (at < next.size()) next.remove(at);
+                    if (next.isEmpty()) next.add("");
+                    rebuildRows(next, Math.max(0, at - 1));
+                    applyTexts();
+                });
+                row.addView(del);
+            }
+            textCard.addView(row, matchWrap());
+            inputs.add(e);
+
+            textCard.addView(IosUi.separator(this), matchWrap());
+        }
+
+        // 添加一条
+        LinearLayout addRow = IosUi.row(this);
+        addRow.setMinimumHeight(IosUi.dp(this, 44));
+        TextView add = IosUi.text(this, draft.size() >= MAX_ITEMS ? "最多 4 条" : "添加一条", 17f,
+                draft.size() >= MAX_ITEMS ? IosUi.secondaryColor(this) : IosUi.accentColor(this), false);
+        addRow.addView(add, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        textCard.addView(addRow, matchWrap());
+        if (draft.size() < MAX_ITEMS) {
+            addRow.setOnClickListener(v -> {
+                List<String> next = new ArrayList<>(draft);
+                next.add("");
+                rebuildRows(next, next.size() - 1);
+            });
+        }
+
+        if (focusIndex >= 0 && focusIndex < inputs.size()) {
+            EditText target = inputs.get(focusIndex);
+            target.requestFocus();
+            target.post(() -> {
+                android.view.inputmethod.InputMethodManager imm =
+                        (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+                if (imm != null) imm.showSoftInput(target, 0);
+            });
+        }
+    }
+
+    private EditText buildInput() {
+        EditText e = new EditText(this);
+        e.setSingleLine(true);
+        e.setBackground(null);
+        e.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 17f);
+        e.setTextColor(IosUi.labelColor(this));
+        e.setHintTextColor(IosUi.secondaryColor(this));
+        e.setHint("水印文字");
+        e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(MAX_CHARS)});
+        e.setPadding(0, 0, 0, 0);
+        e.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        return e;
+    }
+
+    private void applyTexts() {
+        List<String> cleaned = new ArrayList<>();
+        for (String s : draft) {
+            String v = s == null ? "" : s.trim();
+            if (!v.isEmpty()) cleaned.add(v);
+        }
+        WatermarkService.setTexts(this, cleaned);
+        preview.setTexts(cleaned.toArray(new String[0]));
+        if (WatermarkService.isRunning()) {
+            if (cleaned.isEmpty()) {
+                stopWatermark();
+            } else {
+                pushUpdate();
+            }
+        }
+    }
+
+    private void bindState() {
+        List<String> saved = WatermarkService.getTexts(this);
+        if (saved.isEmpty()) saved.add("");
+        rebuildRows(saved, -1);
+
+        float savedSize = WatermarkService.getSize(this);
+        preview.setSize(savedSize);
+        preview.setTexts(savedTexts(saved));
+        sizeSlider.setValue((int) savedSize, false);
+        sizeValue.setText((int) savedSize + "");
+
+        sizeSlider.setOnValueChange(value -> {
+            sizeValue.setText(value + "");
+            preview.setSize(value);
+            WatermarkService.setSize(MainActivity.this, value);
+            if (WatermarkService.isRunning()) pushUpdate();
+        });
+
+        switchView.setOnChange(checked -> {
+            if (checked) {
+                enableWatermark();
+            } else {
+                stopWatermark();
+            }
+        });
+    }
+
+    private String[] savedTexts(List<String> values) {
+        List<String> cleaned = new ArrayList<>();
+        for (String s : values) {
+            String v = s == null ? "" : s.trim();
+            if (!v.isEmpty()) cleaned.add(v);
+        }
+        return cleaned.toArray(new String[0]);
+    }
+
+    private void pushUpdate() {
+        startService(new Intent(this, WatermarkService.class)
+                .setAction(WatermarkService.ACTION_UPDATE));
+    }
+
+    private void syncSwitch() {
+        boolean on = WatermarkService.isOn(this);
+        boolean running = WatermarkService.isRunning();
+        switchView.setChecked(on, false);
+        statusValue.setText(on || running ? "显示中" : "未开启");
+        statusValue.setTextColor(on || running ? IosUi.accentColor(this) : IosUi.secondaryColor(this));
+    }
+
+    private void refreshPermissionRow() {
+        boolean granted = Settings.canDrawOverlays(this);
+        if (permissionCard != null) permissionCard.setVisibility(granted ? View.GONE : View.VISIBLE);
+        if (permissionHeader != null) permissionHeader.setVisibility(granted ? View.GONE : View.VISIBLE);
+    }
+
+    private void enableWatermark() {
+        List<String> cleaned = new ArrayList<>();
+        for (String s : draft) {
+            String v = s == null ? "" : s.trim();
+            if (!v.isEmpty()) cleaned.add(v);
+        }
+        if (cleaned.isEmpty()) {
+            Toast.makeText(this, "先输入水印文字", Toast.LENGTH_SHORT).show();
+            switchView.setChecked(false, false);
+            if (!inputs.isEmpty()) inputs.get(0).requestFocus();
+            return;
+        }
+        if (!Settings.canDrawOverlays(this)) {
+            pendingText = cleaned.get(0);
+            openOverlaySettings();
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, REQUEST_NOTIFICATION);
+        }
+        WatermarkService.setTexts(this, cleaned);
+        WatermarkService.setSize(this, sizeSlider.getValue());
+        startForegroundService(new Intent(this, WatermarkService.class)
+                .setAction(WatermarkService.ACTION_START));
+        switchView.setChecked(true, false);
+        statusValue.setText("显示中");
+        statusValue.setTextColor(IosUi.accentColor(this));
+    }
+
+    private void stopWatermark() {
+        if (WatermarkService.isRunning()) {
+            startService(new Intent(this, WatermarkService.class)
+                    .setAction(WatermarkService.ACTION_STOP));
+        }
+        WatermarkService.setOn(this, false);
+        switchView.setChecked(false, false);
+        statusValue.setText("未开启");
+        statusValue.setTextColor(IosUi.secondaryColor(this));
+    }
+
+    private void openOverlaySettings() {
+        try {
+            startActivityForResult(new Intent(
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:" + getPackageName())), REQUEST_OVERLAY);
+        } catch (Exception e) {
+            Toast.makeText(this, "打不开悬浮窗权限页面", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_OVERLAY) {
+            refreshPermissionRow();
+            if (Settings.canDrawOverlays(this)) {
+                if (pendingText != null && !pendingText.isEmpty()) {
+                    pendingText = null;
+                    enableWatermark();
+                }
+            } else {
+                pendingText = null;
+                switchView.setChecked(false, false);
+            }
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+    }
+
+    private LinearLayout addHeader(LinearLayout root, String text, int topDp) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(0, IosUi.dp(this, topDp), 0, IosUi.dp(this, 7));
+        box.addView(IosUi.sectionHeader(this, text), wrap());
+        root.addView(box, wrap());
+        return box;
+    }
+
+    private LinearLayout.LayoutParams wrap() {
+        return new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
+    private LinearLayout.LayoutParams matchWrap() {
+        return new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
+    private LinearLayout.LayoutParams cardLp() {
+        return new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+}

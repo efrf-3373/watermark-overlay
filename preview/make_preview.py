@@ -1,0 +1,104 @@
+# 按 MainActivity / WatermarkCanvas 的实际数值 1:1 还原界面
+import asyncio
+from playwright.async_api import async_playwright
+
+TPL = """<!doctype html><html><head><meta charset="utf-8"><style>
+* {{ box-sizing: border-box; margin: 0; padding: 0; }}
+body {{ width: 393px; height: 852px; overflow: hidden; background: {bg};
+  font-family: "Noto Sans CJK SC", "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }}
+.pad {{ padding: 8px 20px 40px 20px; }}
+.title {{ font-size: 34px; font-weight: 700; color: {label}; }}
+.h {{ font-size: 13px; color: {secondary}; letter-spacing: .5px; padding: 0 16px; }}
+.hbox {{ margin-top: 28px; margin-bottom: 7px; }}
+.card {{ background: {card}; border-radius: 10px; overflow: hidden; }}
+.row {{ min-height: 48px; padding: 0 16px; display: flex; align-items: center; }}
+.row .grow {{ flex: 1; }}
+.lbl {{ font-size: 17px; color: {label}; }}
+.val {{ font-size: 17px; color: {secondary}; }}
+.sep {{ height: 1px; background: {sep}; margin-left: 16px; }}
+.x {{ font-size: 20px; color: {secondary}; padding-left: 10px; }}
+.add {{ font-size: 17px; color: {accent}; }}
+.prev {{ margin: 12px; height: 190px; border-radius: 10px; overflow: hidden; background: {prevbg}; }}
+.sw {{ width: 51px; height: 31px; border-radius: 16px; background: {accent}; position: relative; }}
+.sw .knob {{ position: absolute; top: 2px; left: 22px; width: 27px; height: 27px; border-radius: 50%; background: #fff; }}
+.slrow {{ padding: 0 16px; height: 48px; display: flex; align-items: center; }}
+.sl {{ position: relative; width: 100%; height: 4px; border-radius: 2px; background: {off}; }}
+.sl .fill {{ position: absolute; left: 0; top: 0; height: 4px; border-radius: 2px; background: {accent}; width: {pct}%; }}
+.sl .kn {{ position: absolute; top: -12px; left: calc({pct}% - 14px); width: 28px; height: 28px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.28), 0 0 0 0.5px rgba(0,0,0,.12); }}
+.stbar {{ height: 24px; }}
+</style></head><body>
+<div class="stbar"></div>
+<div class="pad">
+  <div class="title">屏幕水印</div>
+
+  <div class="hbox"><div class="h">水印文字</div></div>
+  <div class="card">
+    <div class="row"><span class="lbl grow">内部资料 请勿外传</span><span class="x">×</span></div>
+    <div class="sep"></div>
+    <div class="row"><span class="lbl grow">预览文字</span><span class="x">×</span></div>
+    <div class="sep"></div>
+    <div class="row" style="min-height:44px"><span class="add">添加一条</span></div>
+  </div>
+
+  <div class="hbox"><div class="h">字号</div></div>
+  <div class="card">
+    <div class="row"><span class="lbl grow">水印字号</span><span class="val">{size}</span></div>
+    <div class="sep"></div>
+    <div class="slrow"><div class="sl"><div class="fill"></div><div class="kn"></div></div></div>
+  </div>
+
+  <div class="hbox"><div class="h">预览</div></div>
+  <div class="card"><div class="prev">{svg}</div></div>
+
+  <div class="hbox"><div class="h">显示</div></div>
+  <div class="card">
+    <div class="row"><span class="lbl grow">显示水印</span><div class="sw"><div class="knob"></div></div></div>
+    <div class="sep"></div>
+    <div class="row"><span class="lbl grow">状态</span><span class="val" style="color:{accent}">显示中</span></div>
+  </div>
+</div></body></html>"""
+
+TEXTS = ["预览文字", "预览文字"]
+
+def svg(texts, w, h, size):
+    # 间距固定 96 / 48，与字号无关；多条文字在 96 的行距里交错分行
+    parts = []
+    n = len(texts)
+    for i, t in enumerate(texts):
+        step = 96
+        tw = size * len(t) + 48
+        oy = 0 if n == 1 else step * i / n
+        ox = 0 if n == 1 else 48 * i / n
+        parts.append(f'''<pattern id="wm{i}" width="{tw}" height="{step}" patternUnits="userSpaceOnUse"
+  patternTransform="translate({ox:.1f},{oy:.1f}) rotate(-28)">
+<text x="0" y="{step*0.62:.0f}" font-family="Noto Sans CJK SC" font-size="{size}" font-weight="700"
+ fill="rgba(255,255,255,.32)" stroke="rgba(0,0,0,.28)" stroke-width="1">{t}</text></pattern>''')
+    rects = "".join(f'<rect width="100%" height="100%" fill="url(#wm{i})"/>' for i in range(n))
+    return f'<svg width="{w}" height="{h}" viewBox="0 0 {w} {h}"><defs>{"".join(parts)}</defs>{rects}</svg>'
+
+LIGHT = dict(bg="#F2F2F7", card="#FFFFFF", label="#000000", secondary="#8E8E93",
+             sep="#E5E5EA", accent="#007AFF", prevbg="#1C1C1E", off="#E9E9EA")
+DARK = dict(bg="#000000", card="#1C1C1E", label="#FFFFFF", secondary="#98989F",
+            sep="#38383A", accent="#0A84FF", prevbg="#2C2C2E", off="#39393D")
+
+async def shot(colors, size, name):
+    pct = (size - 10) / 22 * 100
+    html = TPL.format(svg=svg(TEXTS, 357, 190, size), size=size, pct=pct, **colors)
+    path = f"/tmp/{name}.html"
+    open(path, "w", encoding="utf-8").write(html)
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path="/usr/local/bin/chromium")
+        pg = await b.new_page(viewport={"width": 393, "height": 852}, device_scale_factor=3)
+        await pg.goto("file://" + path)
+        await pg.wait_for_timeout(250)
+        await pg.screenshot(path=f"preview/{name}.png")
+        await b.close()
+
+async def main():
+    await shot(LIGHT, 16, "界面-浅色-字号16")
+    await shot(LIGHT, 28, "界面-浅色-字号28")
+    await shot(DARK, 16, "界面-深色-字号16")
+
+asyncio.run(main())
+print("preview done")

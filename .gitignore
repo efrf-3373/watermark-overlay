@@ -1,0 +1,8 @@
+out/
+keystore/
+*.apk
+*.jks
+*.keystore
+preview/*.png
+__pycache__/
+*.idsig
