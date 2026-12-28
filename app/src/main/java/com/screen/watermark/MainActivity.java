@@ -47,6 +47,11 @@ public class MainActivity extends Activity {
     private WatermarkPreview preview;
     private IosSwitch switchView;
     private IosSlider sizeSlider;
+    private LinearLayout sizeCard;
+    private LinearLayout perItemBox;
+    private final List<IosSlider> itemSliders = new ArrayList<>();
+    private final List<TextView> itemValues = new ArrayList<>();
+    private float[] itemSizes = new float[0];
     private LinearLayout permissionHeader;
     private LinearLayout permissionCard;
     private String pendingText;
@@ -104,7 +109,7 @@ public class MainActivity extends Activity {
 
         // ---- 字号 ----
         addHeader(root, "字号", 28);
-        LinearLayout sizeCard = IosUi.card(this);
+        sizeCard = IosUi.card(this);
         root.addView(sizeCard, cardLp());
 
         LinearLayout sizeRow = IosUi.row(this);
@@ -124,6 +129,10 @@ public class MainActivity extends Activity {
         sliderRow.addView(sizeSlider, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         sizeCard.addView(sliderRow, matchWrap());
+
+        perItemBox = new LinearLayout(this);
+        perItemBox.setOrientation(LinearLayout.VERTICAL);
+        sizeCard.addView(perItemBox, matchWrap());
 
         // ---- 预览 ----
         addHeader(root, "预览", 28);
@@ -294,7 +303,10 @@ public class MainActivity extends Activity {
             if (!v.isEmpty()) cleaned.add(v);
         }
         WatermarkService.setTexts(this, cleaned);
+        alignSizes(cleaned.size());
         preview.setTexts(cleaned.toArray(new String[0]));
+        preview.setSizes(itemSizes);
+        rebuildSizeRows();
         if (WatermarkService.isRunning()) {
             if (cleaned.isEmpty()) {
                 stopWatermark();
@@ -310,15 +322,28 @@ public class MainActivity extends Activity {
         rebuildRows(saved, -1);
 
         float savedSize = WatermarkService.getSize(this);
-        preview.setSize(savedSize);
-        preview.setTexts(savedTexts(saved));
+        String[] shown = savedTexts(saved);
         sizeSlider.setValue((int) savedSize, false);
         sizeValue.setText((int) savedSize + "");
+        itemSizes = WatermarkService.getSizes(this, shown.length);
+
+        preview.setSize(savedSize);
+        preview.setTexts(shown);
+        preview.setSizes(itemSizes);
+        rebuildSizeRows();
 
         sizeSlider.setOnValueChange(value -> {
             sizeValue.setText(value + "");
             preview.setSize(value);
             WatermarkService.setSize(MainActivity.this, value);
+            // 整体字号一改 所有条都跟着变
+            for (int i = 0; i < itemSizes.length; i++) itemSizes[i] = value;
+            WatermarkService.setSizes(MainActivity.this, itemSizes);
+            for (int i = 0; i < itemSliders.size(); i++) {
+                itemSliders.get(i).setValue(value, false);
+                itemValues.get(i).setText((int) value + "");
+            }
+            preview.setSizes(itemSizes);
             if (WatermarkService.isRunning()) pushUpdate();
         });
 
@@ -329,6 +354,59 @@ public class MainActivity extends Activity {
                 stopWatermark();
             }
         });
+    }
+
+    private void alignSizes(int count) {
+        float fallback = sizeSlider == null ? WatermarkCanvas.DEFAULT_SIZE : sizeSlider.getValue();
+        if (fallback <= 0) fallback = WatermarkCanvas.DEFAULT_SIZE;
+        float[] next = new float[count];
+        for (int i = 0; i < count; i++) {
+            next[i] = i < itemSizes.length ? itemSizes[i] : fallback;
+        }
+        itemSizes = next;
+        WatermarkService.setSizes(this, itemSizes);
+    }
+
+    /** 每条文字一个字号滑块 只有多条时才显示 */
+    private void rebuildSizeRows() {
+        if (perItemBox == null) return;
+        perItemBox.removeAllViews();
+        itemSliders.clear();
+        itemValues.clear();
+        if (itemSizes.length < 2) return;
+
+        for (int i = 0; i < itemSizes.length; i++) {
+            final int index = i;
+            perItemBox.addView(IosUi.separator(this), matchWrap());
+
+            LinearLayout row = IosUi.row(this);
+            row.addView(IosUi.text(this, "第 " + (i + 1) + " 条", 17f, IosUi.labelColor(this), false),
+                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            TextView value = IosUi.text(this, (int) itemSizes[i] + "", 17f,
+                    IosUi.secondaryColor(this), false);
+            row.addView(value);
+            perItemBox.addView(row, matchWrap());
+            itemValues.add(value);
+
+            LinearLayout sliderRow = IosUi.row(this);
+            sliderRow.setPadding(IosUi.dp(this, 16), 0, IosUi.dp(this, 16), 0);
+            IosSlider slider = new IosSlider(this,
+                    (int) WatermarkCanvas.MIN_SIZE, (int) WatermarkCanvas.MAX_SIZE,
+                    (int) itemSizes[i]);
+            sliderRow.addView(slider, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            perItemBox.addView(sliderRow, matchWrap());
+            itemSliders.add(slider);
+
+            slider.setOnValueChange(v -> {
+                if (index >= itemSizes.length) return;
+                itemSizes[index] = v;
+                itemValues.get(index).setText(v + "");
+                WatermarkService.setSizes(MainActivity.this, itemSizes);
+                preview.setSizes(itemSizes);
+                if (WatermarkService.isRunning()) pushUpdate();
+            });
+        }
     }
 
     private String[] savedTexts(List<String> values) {
@@ -381,6 +459,8 @@ public class MainActivity extends Activity {
         }
         WatermarkService.setTexts(this, cleaned);
         WatermarkService.setSize(this, sizeSlider.getValue());
+        alignSizes(cleaned.size());
+        WatermarkService.setSizes(this, itemSizes);
         startForegroundService(new Intent(this, WatermarkService.class)
                 .setAction(WatermarkService.ACTION_START));
         switchView.setChecked(true, false);

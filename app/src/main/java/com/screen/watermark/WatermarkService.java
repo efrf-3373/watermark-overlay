@@ -31,6 +31,7 @@ public class WatermarkService extends Service {
     static final String PREF_TEXT = "text";
     static final String PREF_ON = "on";
     static final String PREF_SIZE = "size";
+    static final String PREF_SIZES = "sizes";
 
     private static final String CHANNEL_ID = "watermark";
     private static final int NOTIFICATION_ID = 2201;
@@ -42,6 +43,7 @@ public class WatermarkService extends Service {
     private WindowManager.LayoutParams params;
     private String[] texts = new String[0];
     private float size = WatermarkCanvas.DEFAULT_SIZE;
+    private float[] sizes = new float[0];
 
     static boolean isRunning() { return running; }
 
@@ -84,12 +86,40 @@ public class WatermarkService extends Service {
         return c.getSharedPreferences(PREFS, 0).getFloat(PREF_SIZE, WatermarkCanvas.DEFAULT_SIZE);
     }
 
+    /** 每条文字的字号，按条数补齐；没单独设过的用整体字号 */
+    static void setSizes(Context c, float[] list) {
+        StringBuilder sb = new StringBuilder();
+        if (list != null) {
+            for (int i = 0; i < list.length; i++) {
+                if (i > 0) sb.append(',');
+                sb.append(Math.round(list[i]));
+            }
+        }
+        c.getSharedPreferences(PREFS, 0).edit().putString(PREF_SIZES, sb.toString()).apply();
+    }
+
+    static float[] getSizes(Context c, int count) {
+        float fallback = getSize(c);
+        float[] out = new float[Math.max(0, count)];
+        String raw = c.getSharedPreferences(PREFS, 0).getString(PREF_SIZES, "");
+        String[] parts = raw == null || raw.isEmpty() ? new String[0] : raw.split(",");
+        for (int i = 0; i < out.length; i++) {
+            float v = fallback;
+            if (i < parts.length) {
+                try { v = Float.parseFloat(parts[i].trim()); } catch (Exception ignored) {}
+            }
+            out[i] = Math.max(WatermarkCanvas.MIN_SIZE, Math.min(WatermarkCanvas.MAX_SIZE, v));
+        }
+        return out;
+    }
+
     @Override
     public void onCreate() {
         super.onCreate();
         running = true;
         texts = getTexts(this).toArray(new String[0]);
         size = getSize(this);
+        sizes = getSizes(this, texts.length);
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
         startForegroundCompat();
     }
@@ -105,6 +135,7 @@ public class WatermarkService extends Service {
         if (ACTION_UPDATE.equals(action)) {
             texts = getTexts(this).toArray(new String[0]);
             size = getSize(this);
+            sizes = getSizes(this, texts.length);
             if (view != null) view.invalidate();
             if (texts.length == 0) {
                 removeOverlay();
@@ -115,6 +146,7 @@ public class WatermarkService extends Service {
         }
         texts = getTexts(this).toArray(new String[0]);
         size = getSize(this);
+        sizes = getSizes(this, texts.length);
         if (!Settings.canDrawOverlays(this)) {
             setOn(this, false);
             stopSelf();
@@ -222,7 +254,7 @@ public class WatermarkService extends Service {
         @Override
         protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
-            WatermarkCanvas.draw(canvas, texts, WatermarkCanvas.density(getContext()), size);
+            WatermarkCanvas.draw(canvas, texts, sizes, WatermarkCanvas.density(getContext()), size);
         }
     }
 }

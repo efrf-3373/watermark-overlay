@@ -19,23 +19,19 @@ final class WatermarkCanvas {
 
     private WatermarkCanvas() {}
 
-    static void draw(Canvas canvas, String[] texts, float density, float sizeDp) {
+    /** 每条文字可带自己的字号；sizes 为空或长度不够时用 fallbackSize */
+    static void draw(Canvas canvas, String[] texts, float[] sizes, float density, float fallbackSize) {
         if (texts == null || texts.length == 0) return;
         int width = canvas.getWidth();
         int height = canvas.getHeight();
         if (width == 0 || height == 0) return;
 
-        float size = Math.max(MIN_SIZE, Math.min(MAX_SIZE, sizeDp));
-        float textSize = size * density;
-
         Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         fill.setColor(Color.argb(82, 255, 255, 255));
-        fill.setTextSize(textSize);
         fill.setTypeface(Typeface.DEFAULT_BOLD);
 
         Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
         stroke.setColor(Color.argb(72, 0, 0, 0));
-        stroke.setTextSize(textSize);
         stroke.setTypeface(Typeface.DEFAULT_BOLD);
         stroke.setStyle(Paint.Style.STROKE);
         stroke.setStrokeWidth(Math.max(1f, density));
@@ -53,6 +49,11 @@ final class WatermarkCanvas {
         for (int i = 0; i < count; i++) {
             String text = texts[i];
             if (text == null || text.isEmpty()) continue;
+            float sizeDp = sizes != null && i < sizes.length ? sizes[i] : fallbackSize;
+            float size = Math.max(MIN_SIZE, Math.min(MAX_SIZE, sizeDp));
+            float textSize = size * density;
+            fill.setTextSize(textSize);
+            stroke.setTextSize(textSize);
             float stepX = Math.max(stroke.measureText(text), fill.measureText(text)) + gapX;
             // 多条文字时，每条在 96dp 的行距里占一行，彼此交错
             float offsetY = count == 1 ? 0f : stepY * i / count;

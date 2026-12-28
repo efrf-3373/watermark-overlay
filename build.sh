@@ -8,8 +8,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 APP="$ROOT/app/src/main"
 OUT="$ROOT/out"
-VERSION_NAME="1.3.0"
-VERSION_CODE="5"
+VERSION_NAME="1.3.1"
+VERSION_CODE="6"
 
 : "${ANDROID_SDK_ROOT:=${ANDROID_HOME:-$HOME/android-sdk}}"
 : "${BUILD_TOOLS:=$ANDROID_SDK_ROOT/build-tools/34.0.0}"

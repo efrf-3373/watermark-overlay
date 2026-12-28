@@ -34,7 +34,7 @@ body {{ width: 393px; height: 852px; overflow: hidden; background: {bg};
 
   <div class="hbox"><div class="h">水印文字</div></div>
   <div class="card">
-    <div class="row"><span class="lbl grow">内部资料 请勿外传</span><span class="x">×</span></div>
+    <div class="row"><span class="lbl grow">预览文字</span><span class="x">×</span></div>
     <div class="sep"></div>
     <div class="row"><span class="lbl grow">预览文字</span><span class="x">×</span></div>
     <div class="sep"></div>
@@ -46,6 +46,12 @@ body {{ width: 393px; height: 852px; overflow: hidden; background: {bg};
     <div class="row"><span class="lbl grow">水印字号</span><span class="val">{size}</span></div>
     <div class="sep"></div>
     <div class="slrow"><div class="sl"><div class="fill"></div><div class="kn"></div></div></div>
+    <div class="sep"></div>
+    <div class="row"><span class="lbl grow">第 1 条</span><span class="val">{size}</span></div>
+    <div class="slrow"><div class="sl"><div class="fill"></div><div class="kn" style="left:calc({pct}% - 14px)"></div></div></div>
+    <div class="sep"></div>
+    <div class="row"><span class="lbl grow">第 2 条</span><span class="val">{size2}</span></div>
+    <div class="slrow"><div class="sl"><div class="fill" style="width:{pct2}%"></div><div class="kn" style="left:calc({pct2}% - 14px)"></div></div></div>
   </div>
 
   <div class="hbox"><div class="h">预览</div></div>
@@ -68,18 +74,19 @@ body {{ width: 393px; height: 852px; overflow: hidden; background: {bg};
 
 TEXTS = ["预览文字", "预览文字"]
 
-def svg(texts, w, h, size):
+def svg(texts, w, h, size, size2=None):
     # 间距固定 96 / 48，与字号无关；多条文字在 96 的行距里交错分行
     parts = []
     n = len(texts)
     for i, t in enumerate(texts):
         step = 96
-        tw = size * len(t) + 48
+        s_i = size if (size2 is None or i == 0) else size2
+        tw = s_i * len(t) + 48
         oy = 0 if n == 1 else step * i / n
         ox = 0 if n == 1 else 48 * i / n
         parts.append(f'''<pattern id="wm{i}" width="{tw}" height="{step}" patternUnits="userSpaceOnUse"
   patternTransform="translate({ox:.1f},{oy:.1f}) rotate(-28)">
-<text x="0" y="{step*0.62:.0f}" font-family="Noto Sans CJK SC" font-size="{size}" font-weight="700"
+<text x="0" y="{step*0.62:.0f}" font-family="Noto Sans CJK SC" font-size="{s_i}" font-weight="700"
  fill="rgba(255,255,255,.32)" stroke="rgba(0,0,0,.28)" stroke-width="1">{t}</text></pattern>''')
     rects = "".join(f'<rect width="100%" height="100%" fill="url(#wm{i})"/>' for i in range(n))
     return f'<svg width="{w}" height="{h}" viewBox="0 0 {w} {h}"><defs>{"".join(parts)}</defs>{rects}</svg>'
@@ -89,9 +96,12 @@ LIGHT = dict(bg="#F2F2F7", card="#FFFFFF", label="#000000", secondary="#8E8E93",
 DARK = dict(bg="#000000", card="#1C1C1E", label="#FFFFFF", secondary="#98989F",
             sep="#38383A", accent="#0A84FF", prevbg="#2C2C2E", off="#39393D")
 
-async def shot(colors, size, name):
+async def shot(colors, size, name, size2=None):
     pct = (size - 10) / 22 * 100
-    html = TPL.format(svg=svg(TEXTS, 357, 190, size), size=size, pct=pct, **colors)
+    s2 = size if size2 is None else size2
+    pct2 = (s2 - 10) / 22 * 100
+    html = TPL.format(svg=svg(TEXTS, 357, 190, size, size2), size=size, size2=s2,
+                      pct=pct, pct2=pct2, **colors)
     path = f"/tmp/{name}.html"
     open(path, "w", encoding="utf-8").write(html)
     async with async_playwright() as p:
@@ -105,6 +115,7 @@ async def shot(colors, size, name):
 async def main():
     await shot(LIGHT, 16, "界面-浅色-字号16")
     await shot(LIGHT, 28, "界面-浅色-字号28")
+    await shot(LIGHT, 16, "界面-浅色-每条字号", 26)
     await shot(DARK, 16, "界面-深色-字号16")
 
 asyncio.run(main())
