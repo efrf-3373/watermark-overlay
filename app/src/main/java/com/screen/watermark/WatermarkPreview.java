@@ -29,7 +29,8 @@ class WatermarkPreview extends View {
     }
 
     void setSizes(float[] value) {
-        float[] next = value == null ? new float[0] : value;
+        // 复制一份 否则外面改同一个数组时这里比不出差别 预览就不会重画
+        float[] next = value == null ? new float[0] : value.clone();
         if (java.util.Arrays.equals(next, sizes)) return;
         sizes = next;
         invalidate();
