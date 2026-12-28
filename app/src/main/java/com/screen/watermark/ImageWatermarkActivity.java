@@ -56,16 +56,21 @@ public class ImageWatermarkActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(IosUi.dp(this, 20), IosUi.dp(this, 8), IosUi.dp(this, 20), IosUi.dp(this, 40));
-        scroll.addView(root, new FrameLayout.LayoutParams(
+        FrameLayout holder = new FrameLayout(this);
+        FrameLayout.LayoutParams rootLp = new FrameLayout.LayoutParams(
+                IosUi.dp(this, IosUi.contentWidth(this)), ViewGroup.LayoutParams.WRAP_CONTENT);
+        rootLp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
+        holder.addView(root, rootLp);
+        scroll.addView(holder, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         LinearLayout titleRow = new LinearLayout(this);
         titleRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        TextView back = IosUi.text(this, "‹", 30f, IosUi.accentColor(this), false);
+        TextView back = IosUi.text(this, "‹", 26f, IosUi.accentColor(this), false);
         back.setPadding(0, 0, IosUi.dp(this, 8), 0);
         back.setOnClickListener(v -> finish());
         titleRow.addView(back);
-        titleRow.addView(IosUi.text(this, "图片水印", 34f, IosUi.labelColor(this), true));
+        titleRow.addView(IosUi.text(this, "图片水印", 28f, IosUi.labelColor(this), true));
         root.addView(titleRow);
 
         addHeader(root, "预览", 24);
@@ -75,12 +80,14 @@ public class ImageWatermarkActivity extends Activity {
         preview = new ImageView(this);
         preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
         preview.setBackgroundColor(IosUi.previewBgColor(this));
+        int previewHeight = Math.min(300,
+                Math.max(140, (int) (getResources().getConfiguration().screenHeightDp * 0.46f)));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, IosUi.dp(this, 300));
+                ViewGroup.LayoutParams.MATCH_PARENT, IosUi.dp(this, previewHeight));
         lp.setMargins(IosUi.dp(this, 12), IosUi.dp(this, 12), IosUi.dp(this, 12), IosUi.dp(this, 12));
         previewCard.addView(preview, lp);
 
-        info = IosUi.text(this, "", 13f, IosUi.secondaryColor(this), false);
+        info = IosUi.text(this, "", 12f, IosUi.secondaryColor(this), false);
         info.setPadding(IosUi.dp(this, 16), 0, IosUi.dp(this, 16), IosUi.dp(this, 12));
         previewCard.addView(info);
 
@@ -89,7 +96,7 @@ public class ImageWatermarkActivity extends Activity {
         root.addView(card);
 
         LinearLayout pickRow = IosUi.row(this);
-        TextView pick = IosUi.text(this, "选择图片", 17f, IosUi.accentColor(this), false);
+        TextView pick = IosUi.text(this, "选择图片", 15f, IosUi.accentColor(this), false);
         pickRow.addView(pick, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         pickRow.setOnClickListener(v -> pickImage());
         card.addView(pickRow);
@@ -97,7 +104,7 @@ public class ImageWatermarkActivity extends Activity {
         card.addView(IosUi.separator(this));
 
         LinearLayout saveWrap = IosUi.row(this);
-        saveRow = IosUi.text(this, "保存到相册", 17f, IosUi.accentColor(this), false);
+        saveRow = IosUi.text(this, "保存到相册", 15f, IosUi.accentColor(this), false);
         saveWrap.addView(saveRow, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         saveWrap.setOnClickListener(v -> {
             Uri uri = applyToAlbum();
@@ -108,7 +115,7 @@ public class ImageWatermarkActivity extends Activity {
         card.addView(IosUi.separator(this));
 
         LinearLayout shareWrap = IosUi.row(this);
-        shareRow = IosUi.text(this, "分享", 17f, IosUi.accentColor(this), false);
+        shareRow = IosUi.text(this, "分享", 15f, IosUi.accentColor(this), false);
         shareWrap.addView(shareRow, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         shareWrap.setOnClickListener(v -> {
             Uri uri = applyToAlbum();

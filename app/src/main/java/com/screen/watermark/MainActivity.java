@@ -97,10 +97,15 @@ public class MainActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(IosUi.dp(this, 20), IosUi.dp(this, 8), IosUi.dp(this, 20), IosUi.dp(this, 40));
-        scroll.addView(root, new FrameLayout.LayoutParams(
+        FrameLayout holder = new FrameLayout(this);
+        FrameLayout.LayoutParams rootLp = new FrameLayout.LayoutParams(
+                IosUi.dp(this, IosUi.contentWidth(this)), ViewGroup.LayoutParams.WRAP_CONTENT);
+        rootLp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
+        holder.addView(root, rootLp);
+        scroll.addView(holder, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        root.addView(IosUi.text(this, "屏幕水印", 34f, IosUi.labelColor(this), true), wrap());
+        root.addView(IosUi.text(this, "屏幕水印", 28f, IosUi.labelColor(this), true), wrap());
 
         // ---- 水印文字（多条） ----
         addHeader(root, "水印文字", 28);
@@ -113,9 +118,9 @@ public class MainActivity extends Activity {
         root.addView(sizeCard, cardLp());
 
         LinearLayout sizeRow = IosUi.row(this);
-        sizeRow.addView(IosUi.text(this, "水印字号", 17f, IosUi.labelColor(this), false),
+        sizeRow.addView(IosUi.text(this, "水印字号", 15f, IosUi.labelColor(this), false),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        sizeValue = IosUi.text(this, "", 17f, IosUi.secondaryColor(this), false);
+        sizeValue = IosUi.text(this, "", 15f, IosUi.secondaryColor(this), false);
         sizeRow.addView(sizeValue);
         sizeCard.addView(sizeRow, matchWrap());
 
@@ -140,8 +145,10 @@ public class MainActivity extends Activity {
         root.addView(previewCard, cardLp());
 
         preview = new WatermarkPreview(this);
+        int previewHeight = Math.min(190,
+                Math.max(120, (int) (getResources().getConfiguration().screenHeightDp * 0.34f)));
         LinearLayout.LayoutParams previewLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, IosUi.dp(this, 190));
+                ViewGroup.LayoutParams.MATCH_PARENT, IosUi.dp(this, previewHeight));
         previewLp.setMargins(IosUi.dp(this, 12), IosUi.dp(this, 12), IosUi.dp(this, 12), IosUi.dp(this, 12));
         previewCard.addView(preview, previewLp);
 
@@ -151,7 +158,7 @@ public class MainActivity extends Activity {
         root.addView(switchCard, cardLp());
 
         LinearLayout switchRow = IosUi.row(this);
-        switchRow.addView(IosUi.text(this, "显示水印", 17f, IosUi.labelColor(this), false),
+        switchRow.addView(IosUi.text(this, "显示水印", 15f, IosUi.labelColor(this), false),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         switchView = new IosSwitch(this, false);
         switchRow.addView(switchView, new LinearLayout.LayoutParams(
@@ -161,9 +168,9 @@ public class MainActivity extends Activity {
         switchCard.addView(IosUi.separator(this), matchWrap());
 
         LinearLayout statusRow = IosUi.row(this);
-        statusRow.addView(IosUi.text(this, "状态", 17f, IosUi.labelColor(this), false),
+        statusRow.addView(IosUi.text(this, "状态", 15f, IosUi.labelColor(this), false),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        statusValue = IosUi.text(this, "未开启", 17f, IosUi.secondaryColor(this), false);
+        statusValue = IosUi.text(this, "未开启", 15f, IosUi.secondaryColor(this), false);
         statusRow.addView(statusValue);
         switchCard.addView(statusRow, matchWrap());
 
@@ -173,9 +180,9 @@ public class MainActivity extends Activity {
         root.addView(moreCard, cardLp());
 
         LinearLayout imgRow = IosUi.row(this);
-        imgRow.addView(IosUi.text(this, "图片加水印", 17f, IosUi.labelColor(this), false),
+        imgRow.addView(IosUi.text(this, "图片加水印", 15f, IosUi.labelColor(this), false),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView imgChevron = IosUi.text(this, "›", 20f, IosUi.secondaryColor(this), false);
+        TextView imgChevron = IosUi.text(this, "›", 17f, IosUi.secondaryColor(this), false);
         imgRow.addView(imgChevron);
         imgRow.setOnClickListener(v -> startActivity(new Intent(this, ImageWatermarkActivity.class)));
         moreCard.addView(imgRow, matchWrap());
@@ -183,9 +190,9 @@ public class MainActivity extends Activity {
         moreCard.addView(IosUi.separator(this), matchWrap());
 
         LinearLayout recRow = IosUi.row(this);
-        recRow.addView(IosUi.text(this, "录屏加水印", 17f, IosUi.labelColor(this), false),
+        recRow.addView(IosUi.text(this, "录屏加水印", 15f, IosUi.labelColor(this), false),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        recordState = IosUi.text(this, "", 17f, IosUi.secondaryColor(this), false);
+        recordState = IosUi.text(this, "", 15f, IosUi.secondaryColor(this), false);
         recRow.addView(recordState);
         recRow.setOnClickListener(v -> toggleRecord());
         moreCard.addView(recRow, matchWrap());
@@ -197,10 +204,10 @@ public class MainActivity extends Activity {
         root.addView(permissionCard, cardLp());
 
         LinearLayout permRow = IosUi.row(this);
-        permissionRow = IosUi.text(this, "开启「显示在其他应用上层」", 17f, IosUi.accentColor(this), false);
+        permissionRow = IosUi.text(this, "开启「显示在其他应用上层」", 15f, IosUi.accentColor(this), false);
         permRow.addView(permissionRow, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView chevron = IosUi.text(this, "›", 20f, IosUi.secondaryColor(this), false);
+        TextView chevron = IosUi.text(this, "›", 17f, IosUi.secondaryColor(this), false);
         chevron.setGravity(Gravity.CENTER_VERTICAL);
         permRow.addView(chevron);
         permissionCard.addView(permRow, matchWrap());
@@ -236,7 +243,7 @@ public class MainActivity extends Activity {
             row.addView(e, new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             if (multi) {
-                TextView del = IosUi.text(this, "×", 20f, IosUi.secondaryColor(this), false);
+                TextView del = IosUi.text(this, "×", 17f, IosUi.secondaryColor(this), false);
                 del.setPadding(IosUi.dp(this, 10), IosUi.dp(this, 4), 0, IosUi.dp(this, 4));
                 del.setOnClickListener(v -> {
                     int at = inputs.indexOf(e);
@@ -286,7 +293,7 @@ public class MainActivity extends Activity {
         EditText e = new EditText(this);
         e.setSingleLine(true);
         e.setBackground(null);
-        e.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 17f);
+        e.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15f);
         e.setTextColor(IosUi.labelColor(this));
         e.setHintTextColor(IosUi.secondaryColor(this));
         e.setHint("水印文字");
@@ -380,7 +387,7 @@ public class MainActivity extends Activity {
             perItemBox.addView(IosUi.separator(this), matchWrap());
 
             LinearLayout row = IosUi.row(this);
-            row.addView(IosUi.text(this, "第 " + (i + 1) + " 条", 17f, IosUi.labelColor(this), false),
+            row.addView(IosUi.text(this, "第 " + (i + 1) + " 条", 15f, IosUi.labelColor(this), false),
                     new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             TextView value = IosUi.text(this, (int) itemSizes[i] + "", 17f,
                     IosUi.secondaryColor(this), false);

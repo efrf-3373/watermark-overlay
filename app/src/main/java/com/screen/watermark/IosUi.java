@@ -55,7 +55,7 @@ final class IosUi {
 
     /** 分组标题：13pt、次要色、字距略放宽 */
     static TextView sectionHeader(Context c, String text) {
-        TextView v = text(c, text, 13f, secondaryColor(c), false);
+        TextView v = text(c, text, 12f, secondaryColor(c), false);
         v.setLetterSpacing(0.04f);
         v.setPadding(dp(c, 16), 0, dp(c, 16), 0);
         return v;
@@ -92,6 +92,17 @@ final class IosUi {
         r.setMinimumHeight(dp(c, 48));
         r.setPadding(dp(c, 16), 0, dp(c, 16), 0);
         return r;
+    }
+
+    /** 横屏 / 大屏时把内容限制在 460dp 以内并居中 免得一行拉得太长 */
+    static int contentWidth(Context c) {
+        int screen = c.getResources().getConfiguration().screenWidthDp;
+        return Math.min(screen, 460) <= 0 ? screen : Math.min(screen, 460);
+    }
+
+    static boolean landscape(Context c) {
+        return c.getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE;
     }
 
     static void spacer(Context c, ViewGroup parent, float heightDp) {
