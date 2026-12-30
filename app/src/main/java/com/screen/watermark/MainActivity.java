@@ -38,6 +38,9 @@ public class MainActivity extends Activity {
 
     private TextView statusValue;
     private TextView sizeValue;
+    private TextView densityValue;
+    private IosSlider densitySlider;
+    private LinearLayout densityCard;
     private TextView permissionRow;
     private TextView recordState;
     private WatermarkPreview preview;
@@ -132,6 +135,28 @@ public class MainActivity extends Activity {
         perItemBox = new LinearLayout(this);
         perItemBox.setOrientation(LinearLayout.VERTICAL);
         sizeCard.addView(perItemBox, matchWrap());
+
+        addHeader(root, "密度", 28);
+        densityCard = IosUi.card(this);
+        root.addView(densityCard, cardLp());
+
+        LinearLayout densityRow = IosUi.row(this);
+        densityRow.addView(IosUi.text(this, "水印密度", 15f, IosUi.labelColor(this), false),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        densityValue = IosUi.text(this, "", 15f, IosUi.secondaryColor(this), false);
+        densityRow.addView(densityValue);
+        densityCard.addView(densityRow, matchWrap());
+
+        densityCard.addView(IosUi.separator(this), matchWrap());
+
+        LinearLayout densitySliderRow = IosUi.row(this);
+        densitySliderRow.setPadding(IosUi.dp(this, 16), 0, IosUi.dp(this, 16), 0);
+        densitySlider = new IosSlider(this,
+                WatermarkCanvas.MIN_DENSITY, WatermarkCanvas.MAX_DENSITY,
+                WatermarkCanvas.DEFAULT_DENSITY);
+        densitySliderRow.addView(densitySlider, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        densityCard.addView(densitySliderRow, matchWrap());
 
         addHeader(root, "预览", 28);
         LinearLayout previewCard = IosUi.card(this);
@@ -326,6 +351,18 @@ public class MainActivity extends Activity {
         preview.setTexts(shown);
         preview.setSizes(itemSizes);
         rebuildSizeRows();
+
+        int savedDensity = WatermarkService.getDensity(this);
+        densitySlider.setValue(savedDensity, false);
+        densityValue.setText(savedDensity + "%");
+        preview.setDensity(savedDensity);
+
+        densitySlider.setOnValueChange(value -> {
+            densityValue.setText(value + "%");
+            preview.setDensity(value);
+            WatermarkService.setDensity(MainActivity.this, value);
+            if (WatermarkService.isRunning()) pushUpdate();
+        });
 
         sizeSlider.setOnValueChange(value -> {
             sizeValue.setText(value + "");

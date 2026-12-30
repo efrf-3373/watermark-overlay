@@ -10,6 +10,7 @@ class WatermarkPreview extends View {
     private String[] texts = new String[]{""};
     private float size = WatermarkCanvas.DEFAULT_SIZE;
     private float[] sizes = new float[0];
+    private int densityPct = WatermarkCanvas.DEFAULT_DENSITY;
 
     WatermarkPreview(Context context) {
         super(context);
@@ -23,6 +24,14 @@ class WatermarkPreview extends View {
         float v = Math.max(WatermarkCanvas.MIN_SIZE, Math.min(WatermarkCanvas.MAX_SIZE, value));
         if (v != size) {
             size = v;
+            invalidate();
+        }
+    }
+
+    void setDensity(int pct) {
+        int v = Math.max(WatermarkCanvas.MIN_DENSITY, Math.min(WatermarkCanvas.MAX_DENSITY, pct));
+        if (v != densityPct) {
+            densityPct = v;
             invalidate();
         }
     }
@@ -47,7 +56,7 @@ class WatermarkPreview extends View {
         canvas.save();
         canvas.clipRect(0, 0, getWidth(), getHeight());
         String[] show = texts.length == 0 ? new String[]{"水印预览"} : texts;
-        WatermarkCanvas.draw(canvas, show, sizes, WatermarkCanvas.density(getContext()), size);
+        WatermarkCanvas.draw(canvas, show, sizes, WatermarkCanvas.density(getContext()), size, densityPct);
         canvas.restore();
     }
 }

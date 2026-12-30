@@ -12,9 +12,15 @@ final class WatermarkCanvas {
     static final float MIN_SIZE = 10f;
     static final float MAX_SIZE = 32f;
 
+    static final float BASE_STEP_Y = 96f;
+    static final float BASE_GAP_X = 48f;
+    static final int DEFAULT_DENSITY = 130;
+    static final int MIN_DENSITY = 50;
+    static final int MAX_DENSITY = 200;
+
     private WatermarkCanvas() {}
 
-    static void draw(Canvas canvas, String[] texts, float[] sizes, float density, float fallbackSize) {
+    static void draw(Canvas canvas, String[] texts, float[] sizes, float density, float fallbackSize, int densityPct) {
         if (texts == null || texts.length == 0) return;
         int width = canvas.getWidth();
         int height = canvas.getHeight();
@@ -33,8 +39,10 @@ final class WatermarkCanvas {
         float cx = width / 2f;
         float cy = height / 2f;
         double diagonal = Math.sqrt((double) width * width + (double) height * height);
-        float stepY = 96f * density;
-        float gapX = 48f * density;
+        int pct = Math.max(MIN_DENSITY, Math.min(MAX_DENSITY, densityPct <= 0 ? DEFAULT_DENSITY : densityPct));
+        float k = 100f / pct;
+        float stepY = BASE_STEP_Y * density * k;
+        float gapX = BASE_GAP_X * density * k;
         int count = texts.length;
 
         canvas.save();

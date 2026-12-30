@@ -54,15 +54,15 @@ body {{ width: {bw}px; height: {bh}px; overflow: hidden; background: {bg};
     <div class="slrow"><div class="sl"><div class="fill" style="width:{pct2}%"></div><div class="kn" style="left:calc({pct2}% - 14px)"></div></div></div>
   </div>
 
+  <div class="hbox"><div class="h">密度</div></div>
+  <div class="card">
+    <div class="row"><span class="lbl grow">水印密度</span><span class="val">{den}%</span></div>
+    <div class="sep"></div>
+    <div class="slrow"><div class="sl"><div class="fill" style="width:{pctd}%"></div><div class="kn" style="left:calc({pctd}% - 14px)"></div></div></div>
+  </div>
+
   <div class="hbox"><div class="h">预览</div></div>
   <div class="card"><div class="prev">{svg}</div></div>
-
-  <div class="hbox"><div class="h">更多</div></div>
-  <div class="card">
-    <div class="row"><span class="lbl grow">图片加水印</span><span class="val">›</span></div>
-    <div class="sep"></div>
-    <div class="row"><span class="lbl grow">录屏加水印</span></div>
-  </div>
 
   <div class="hbox"><div class="h">显示</div></div>
   <div class="card">
@@ -70,20 +70,29 @@ body {{ width: {bw}px; height: {bh}px; overflow: hidden; background: {bg};
     <div class="sep"></div>
     <div class="row"><span class="lbl grow">状态</span><span class="val" style="color:{accent}">显示中</span></div>
   </div>
+
+  <div class="hbox"><div class="h">更多</div></div>
+  <div class="card">
+    <div class="row"><span class="lbl grow">图片加水印</span><span class="val">›</span></div>
+    <div class="sep"></div>
+    <div class="row"><span class="lbl grow">录屏加水印</span></div>
+  </div>
 </div></body></html>"""
 
 TEXTS = ["预览文字", "预览文字"]
 
 
-def svg(texts, w, h, size, size2=None):
+def svg(texts, w, h, size, size2=None, den=130):
     parts = []
     n = len(texts)
     for i, t in enumerate(texts):
-        step = 96
+        k = 100.0 / den
+        step = 96 * k
+        gapx = 48 * k
         s_i = size if (size2 is None or i == 0) else size2
-        tw = s_i * len(t) + 48
+        tw = s_i * len(t) + gapx
         oy = 0 if n == 1 else step * i / n
-        ox = 0 if n == 1 else 48 * i / n
+        ox = 0 if n == 1 else gapx * i / n
         parts.append(f'''<pattern id="wm{i}" width="{tw}" height="{step}" patternUnits="userSpaceOnUse"
   patternTransform="translate({ox:.1f},{oy:.1f}) rotate(-28)">
 <text x="0" y="{step*0.62:.0f}" font-family="Noto Sans CJK SC" font-size="{s_i}" font-weight="700"
@@ -98,7 +107,7 @@ DARK = dict(bg="#000000", card="#1C1C1E", label="#FFFFFF", secondary="#98989F",
             sep="#38383A", accent="#0A84FF", prevbg="#2C2C2E", off="#39393D")
 
 
-async def shot(colors, size, name, size2=None, landscape=False):
+async def shot(colors, size, name, size2=None, landscape=False, den=130, tall=0):
     if landscape:
         bw, bh = 852, 393
         cw = min(852, 460)
@@ -107,12 +116,16 @@ async def shot(colors, size, name, size2=None, landscape=False):
         bw, bh = 393, 852
         cw = 393
         ph = min(190, max(120, int(852 * 0.34)))
+    if tall:
+        bh = tall
     s2 = size if size2 is None else size2
     pct = (size - 10) / 22 * 100
     pct2 = (s2 - 10) / 22 * 100
     inner_w = cw - 40 - 24
-    html = TPL.format(svg=svg(TEXTS, inner_w, ph, size, size2), size=size, size2=s2,
-                      pct=pct, pct2=pct2, bw=bw, bh=bh, cw=cw, ph=ph, **colors)
+    pctd = (den - 50) / 150 * 100
+    html = TPL.format(svg=svg(TEXTS, inner_w, ph, size, size2, den), size=size, size2=s2,
+                      pct=pct, pct2=pct2, pctd=pctd, den=den,
+                      bw=bw, bh=bh, cw=cw, ph=ph, **colors)
     path = f"/tmp/{name}.html"
     open(path, "w", encoding="utf-8").write(html)
     async with async_playwright() as p:
@@ -120,11 +133,12 @@ async def shot(colors, size, name, size2=None, landscape=False):
         pg = await b.new_page(viewport={"width": bw, "height": bh}, device_scale_factor=3)
         await pg.goto("file://" + path)
         await pg.wait_for_timeout(250)
-        await pg.screenshot(path=f"preview/{name}.png")
+        await pg.screenshot(path=f"{name}.png")
         await b.close()
 
 
 async def main():
+    await shot(LIGHT, 16, "界面-密度130-整页", den=130, tall=1180)
     await shot(LIGHT, 16, "界面-浅色-字号16")
     await shot(LIGHT, 16, "界面-浅色-每条字号", 24)
     await shot(DARK, 16, "界面-深色-字号16")
