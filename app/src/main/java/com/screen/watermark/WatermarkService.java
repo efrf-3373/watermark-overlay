@@ -29,6 +29,7 @@ public class WatermarkService extends Service {
     static final String PREF_SIZE = "size";
     static final String PREF_SIZES = "sizes";
     static final String PREF_DENSITY = "density";
+    static final String PREF_GAP = "gap";
 
     private static final String CHANNEL_ID = "watermark";
     private static final int NOTIFICATION_ID = 2201;
@@ -42,6 +43,7 @@ public class WatermarkService extends Service {
     private float size = WatermarkCanvas.DEFAULT_SIZE;
     private float[] sizes = new float[0];
     private int densityPct = WatermarkCanvas.DEFAULT_DENSITY;
+    private int gapDp = WatermarkCanvas.DEFAULT_GAP;
 
     static boolean isRunning() { return running; }
 
@@ -88,6 +90,16 @@ public class WatermarkService extends Service {
         c.getSharedPreferences(PREFS, 0).edit().putInt(PREF_DENSITY, v).apply();
     }
 
+    static void setGap(Context c, int dp) {
+        int v = Math.max(WatermarkCanvas.MIN_GAP, Math.min(WatermarkCanvas.MAX_GAP, dp));
+        c.getSharedPreferences(PREFS, 0).edit().putInt(PREF_GAP, v).apply();
+    }
+
+    static int getGap(Context c) {
+        int v = c.getSharedPreferences(PREFS, 0).getInt(PREF_GAP, WatermarkCanvas.DEFAULT_GAP);
+        return Math.max(WatermarkCanvas.MIN_GAP, Math.min(WatermarkCanvas.MAX_GAP, v));
+    }
+
     static int getDensity(Context c) {
         int v = c.getSharedPreferences(PREFS, 0).getInt(PREF_DENSITY, WatermarkCanvas.DEFAULT_DENSITY);
         return Math.max(WatermarkCanvas.MIN_DENSITY, Math.min(WatermarkCanvas.MAX_DENSITY, v));
@@ -127,6 +139,7 @@ public class WatermarkService extends Service {
         size = getSize(this);
         sizes = getSizes(this, texts.length);
         densityPct = getDensity(this);
+        gapDp = getGap(this);
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
         startForegroundCompat();
     }
@@ -144,6 +157,7 @@ public class WatermarkService extends Service {
             size = getSize(this);
             sizes = getSizes(this, texts.length);
             densityPct = getDensity(this);
+            gapDp = getGap(this);
             if (view != null) view.invalidate();
             if (texts.length == 0) {
                 removeOverlay();
@@ -156,6 +170,7 @@ public class WatermarkService extends Service {
         size = getSize(this);
         sizes = getSizes(this, texts.length);
         densityPct = getDensity(this);
+        gapDp = getGap(this);
         if (!Settings.canDrawOverlays(this)) {
             setOn(this, false);
             stopSelf();
@@ -262,7 +277,7 @@ public class WatermarkService extends Service {
         @Override
         protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
-            WatermarkCanvas.draw(canvas, texts, sizes, WatermarkCanvas.density(getContext()), size, densityPct);
+            WatermarkCanvas.draw(canvas, texts, sizes, WatermarkCanvas.density(getContext()), size, densityPct, gapDp);
         }
     }
 }

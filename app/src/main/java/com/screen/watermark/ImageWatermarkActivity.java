@@ -195,7 +195,8 @@ public class ImageWatermarkActivity extends Activity {
         String[] texts = WatermarkService.getTexts(this).toArray(new String[0]);
         float[] sizes = WatermarkService.getSizes(this, texts.length);
         WatermarkCanvas.draw(canvas, texts, sizes, getResources().getDisplayMetrics().density,
-                WatermarkService.getSize(this), WatermarkService.getDensity(this));
+                WatermarkService.getSize(this), WatermarkService.getDensity(this),
+                WatermarkService.getGap(this));
         return out;
     }
 

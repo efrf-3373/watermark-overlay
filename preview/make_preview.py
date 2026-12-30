@@ -59,6 +59,10 @@ body {{ width: {bw}px; height: {bh}px; overflow: hidden; background: {bg};
     <div class="row"><span class="lbl grow">水印密度</span><span class="val">{den}%</span></div>
     <div class="sep"></div>
     <div class="slrow"><div class="sl"><div class="fill" style="width:{pctd}%"></div><div class="kn" style="left:calc({pctd}% - 14px)"></div></div></div>
+    <div class="sep"></div>
+    <div class="row"><span class="lbl grow">左右间距</span><span class="val">{gap}dp</span></div>
+    <div class="sep"></div>
+    <div class="slrow"><div class="sl"><div class="fill" style="width:{pctg}%"></div><div class="kn" style="left:calc({pctg}% - 14px)"></div></div></div>
   </div>
 
   <div class="hbox"><div class="h">预览</div></div>
@@ -82,13 +86,13 @@ body {{ width: {bw}px; height: {bh}px; overflow: hidden; background: {bg};
 TEXTS = ["预览文字", "预览文字"]
 
 
-def svg(texts, w, h, size, size2=None, den=130):
+def svg(texts, w, h, size, size2=None, den=130, gap=36):
     parts = []
     n = len(texts)
     for i, t in enumerate(texts):
         k = 100.0 / den
         step = 96 * k
-        gapx = 48 * k
+        gapx = gap
         s_i = size if (size2 is None or i == 0) else size2
         tw = s_i * len(t) + gapx
         oy = 0 if n == 1 else step * i / n
@@ -107,7 +111,7 @@ DARK = dict(bg="#000000", card="#1C1C1E", label="#FFFFFF", secondary="#98989F",
             sep="#38383A", accent="#0A84FF", prevbg="#2C2C2E", off="#39393D")
 
 
-async def shot(colors, size, name, size2=None, landscape=False, den=130, tall=0):
+async def shot(colors, size, name, size2=None, landscape=False, den=130, tall=0, gap=36):
     if landscape:
         bw, bh = 852, 393
         cw = min(852, 460)
@@ -123,8 +127,9 @@ async def shot(colors, size, name, size2=None, landscape=False, den=130, tall=0)
     pct2 = (s2 - 10) / 22 * 100
     inner_w = cw - 40 - 24
     pctd = (den - 50) / 150 * 100
-    html = TPL.format(svg=svg(TEXTS, inner_w, ph, size, size2, den), size=size, size2=s2,
-                      pct=pct, pct2=pct2, pctd=pctd, den=den,
+    pctg = gap / 120 * 100
+    html = TPL.format(svg=svg(TEXTS, inner_w, ph, size, size2, den, gap), size=size, size2=s2,
+                      pct=pct, pct2=pct2, pctd=pctd, den=den, pctg=pctg, gap=gap,
                       bw=bw, bh=bh, cw=cw, ph=ph, **colors)
     path = f"/tmp/{name}.html"
     open(path, "w", encoding="utf-8").write(html)

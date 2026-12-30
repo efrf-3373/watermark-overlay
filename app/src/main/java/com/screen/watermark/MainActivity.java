@@ -40,6 +40,8 @@ public class MainActivity extends Activity {
     private TextView sizeValue;
     private TextView densityValue;
     private IosSlider densitySlider;
+    private TextView gapValue;
+    private IosSlider gapSlider;
     private LinearLayout densityCard;
     private TextView permissionRow;
     private TextView recordState;
@@ -157,6 +159,25 @@ public class MainActivity extends Activity {
         densitySliderRow.addView(densitySlider, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         densityCard.addView(densitySliderRow, matchWrap());
+
+        densityCard.addView(IosUi.separator(this), matchWrap());
+
+        LinearLayout gapRow = IosUi.row(this);
+        gapRow.addView(IosUi.text(this, "左右间距", 15f, IosUi.labelColor(this), false),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        gapValue = IosUi.text(this, "", 15f, IosUi.secondaryColor(this), false);
+        gapRow.addView(gapValue);
+        densityCard.addView(gapRow, matchWrap());
+
+        densityCard.addView(IosUi.separator(this), matchWrap());
+
+        LinearLayout gapSliderRow = IosUi.row(this);
+        gapSliderRow.setPadding(IosUi.dp(this, 16), 0, IosUi.dp(this, 16), 0);
+        gapSlider = new IosSlider(this,
+                WatermarkCanvas.MIN_GAP, WatermarkCanvas.MAX_GAP, WatermarkCanvas.DEFAULT_GAP);
+        gapSliderRow.addView(gapSlider, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        densityCard.addView(gapSliderRow, matchWrap());
 
         addHeader(root, "预览", 28);
         LinearLayout previewCard = IosUi.card(this);
@@ -361,6 +382,18 @@ public class MainActivity extends Activity {
             densityValue.setText(value + "%");
             preview.setDensity(value);
             WatermarkService.setDensity(MainActivity.this, value);
+            if (WatermarkService.isRunning()) pushUpdate();
+        });
+
+        int savedGap = WatermarkService.getGap(this);
+        gapSlider.setValue(savedGap, false);
+        gapValue.setText(savedGap + "dp");
+        preview.setGap(savedGap);
+
+        gapSlider.setOnValueChange(value -> {
+            gapValue.setText(value + "dp");
+            preview.setGap(value);
+            WatermarkService.setGap(MainActivity.this, value);
             if (WatermarkService.isRunning()) pushUpdate();
         });
 
